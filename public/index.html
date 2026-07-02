@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel de Control - Evaluacion Unidad 3</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f6f9;
+            margin: 0;
+            padding: 40px;
+            color: #333;
+        }
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            background: #ffffff;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        h2 {
+            color: #2c3e50;
+            border-bottom: 2px solid #3498db;
+            padding-bottom: 10px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+        }
+        th, td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        th {
+            background-color: #2c3e50;
+            color: white;
+            font-weight: 600;
+        }
+        tr:hover {
+            background-color: #f9fbfd;
+        }
+        .badge-user {
+            background-color: #e8f4fd;
+            color: #2b6cb0;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+        .no-data {
+            text-align: center;
+            color: #7f8c8d;
+            padding: 20px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Listado de Entidades Registradas (Datos Relacionados)</h2>
+    <p>Esta tabla renderiza dinamicamente la informacion combinada mediante la agregacion <strong>$lookup</strong> en MongoDB.</p>
+    
+    <table>
+        <thead>
+            <tr>
+                <th>ID Entidad</th>
+                <th>Nombre Entidad</th>
+                <th>Descripcion</th>
+                <th>Usuario Responsable</th>
+                <th>RUT Usuario</th>
+            </tr>
+        </thead>
+        <tbody id="tablaCuerpo">
+            <tr>
+                <td colspan="5" class="no-data">Cargando datos desde la API...</td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+<script>
+    // Consumir el endpoint GET de nuestra API al cargar la pagina
+    fetch('/api/entidades-detalles')
+        .then(response => response.json())
+        .then(data => {
+            const tbody = document.getElementById('tablaCuerpo');
+            tbody.innerHTML = ''; // Limpiar mensaje de carga
+
+            if (data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="no-data">No se encontraron registros en la base de datos.</td></tr>';
+                return;
+            }
+
+            data.forEach(item => {
+                const fila = document.createElement('tr');
+                
+                // Extraer de forma segura los datos del objeto combinado de $lookup
+                const nombreUsuario = item.datosUsuario ? item.datosUsuario.nombre : 'Sin asignar';
+                const rutUsuario = item.datosUsuario ? item.datosUsuario.rut : 'N/A';
+
+                fila.innerHTML = `
+                    <td>${item._id}</td>
+                    <td><strong>${item.nombreEntidad}</strong></td>
+                    <td>${item.descripcion || '<em>Sin descripcion</em>'}</td>
+                    <td><span class="badge-user">${nombreUsuario}</span></td>
+                    <td>${rutUsuario}</td>
+                `;
+                tbody.appendChild(fila);
+            });
+        })
+        .catch(error => {
+            console.error('Error al obtener datos:', error);
+            document.getElementById('tablaCuerpo').innerHTML = 
+                '<tr><td colspan="5" class="no-data" style="color: red;">Error critico al cargar los datos desde el servidor.</td></tr>';
+        });
+</script>
+</body>
+</html>
